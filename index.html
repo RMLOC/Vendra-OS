@@ -1,0 +1,566 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vendra OS — v4</title>
+  <style>
+    :root {
+      --bg: #0b1220; --surface: #111a2e; --surface-2: #16223b; --border: #243554;
+      --text: #f8fafc; --muted: #94a3b8; --primary: #2563eb; --accent: #06b6d4;
+      --ok: #10b981; --warn: #f59e0b; --danger: #ef4444; --radius: 12px;
+      --header-bg: rgba(17, 26, 46, 0.9);
+    }
+    body[data-theme="light"] {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #e2e8f0; --border: #cbd5e1;
+      --text: #0f172a; --muted: #475569; --header-bg: rgba(255, 255, 255, 0.92);
+    }
+    body[data-theme="contrast"] {
+      --bg: #000000; --surface: #0a0a0a; --surface-2: #171717; --border: #ffffff;
+      --text: #ffffff; --muted: #e5e5e5; --primary: #38bdf8; --accent: #fde047;
+      --header-bg: rgba(10, 10, 10, 0.96);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+    body.lock-scroll { overflow: hidden; }
+    header {
+      height: 64px; background: var(--header-bg); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: space-between; padding: 0 16px; position: sticky; top: 0; z-index: 30; gap: 10px;
+    }
+    .hdr-left, .hdr-right { display: flex; align-items: center; gap: 10px; }
+    .hamburger {
+      width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 18px; cursor: pointer;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--primary), var(--accent)); font-weight: 800; color: #fff;
+    }
+    .brand-name { font-weight: 800; font-size: 15.5px; white-space: nowrap; }
+    .brand-name span { color: var(--accent); }
+    .search-wrap { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); cursor: pointer; display: grid; place-items: center; font-size: 15px;
+    }
+    .search-input {
+      width: 210px; margin: 0; padding: 7px 11px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: 12.5px;
+    }
+    .user-menu-wrap { position: relative; }
+    .user-name-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .user-dropdown {
+      position: absolute; right: 0; top: calc(100% + 6px); min-width: 205px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px; display: flex; flex-direction: column; gap: 2px; z-index: 60;
+    }
+    .user-dropdown button {
+      width: 100%; border: 0; background: transparent; color: var(--text);
+      text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
+    }
+    .user-dropdown button:hover { background: var(--surface-2); }
+    .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 40; }
+    .backdrop.show { display: block; }
+    aside {
+      width: 248px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 14px 10px; gap: 4px;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 50;
+      transition: width .2s ease, transform .22s ease;
+    }
+    body.sidebar-collapsed aside { width: 0; padding: 0; border-right: 0; overflow: hidden; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: grid; place-items: center; z-index: 70; padding: 14px; }
+    .nav-btn {
+      width: 100%; border: 0; background: transparent; color: var(--muted); padding: 11px 12px;
+      border-radius: 10px; text-align: left; cursor: pointer; font-weight: 600; font-size: 13.5px;
+      display: flex; align-items: center; justify-content: space-between; white-space: nowrap;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active { background: linear-gradient(90deg, rgba(37,99,235,.24), rgba(6,182,212,.14)); color: var(--text); border: 1px solid rgba(6,182,212,.35); }
+    .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--accent); }
+    main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .content { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .card-title { font-size: 13px; color: var(--text); font-weight: 700; margin-bottom: 10px; }
+    .card-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .card-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+    .grid-equal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; margin-top: 8px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 560px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 11.5px; }
+    .btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 8px 12px; border-radius: 9px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--accent)); border: 0; color: #fff; }
+    .btn-danger { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.4); color: #fca5a5; }
+    .status { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .st-ok { background: rgba(16,185,129,.16); color: #34d399; }
+    .st-warn { background: rgba(245,158,11,.16); color: #fbbf24; }
+    .st-danger { background: rgba(239,68,68,.16); color: #f87171; }
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 10px; border-radius: 8px; font-size: 12.5px; margin-bottom: 8px;
+    }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 4px 0; cursor: pointer; }
+    .check-row input { width: auto; margin: 0; }
+    .prod { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+    .prod-price { color: var(--accent); font-weight: 800; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hidden { display: none !important; }
+    .pattern-grid { display: grid; grid-template-columns: repeat(3, 42px); gap: 8px; margin: 6px 0 10px; }
+    .node { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface-2); color: var(--muted); font-weight: 700; cursor: pointer; }
+    .node.active { border-color: var(--accent); background: rgba(6,182,212,.22); color: var(--text); }
+    .modal { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; max-height: 92vh; overflow-y: auto; }
+    .cupom { width: 80mm; max-width: 100%; background: #fff; color: #000; padding: 4mm; font-family: "Courier New", Courier, monospace; font-size: 11px; line-height: 1.35; border-radius: 4px; }
+    .c-center { text-align: center; }
+    .c-line { border-top: 1px dashed #000; margin: 6px 0; }
+    .c-row { display: flex; justify-content: space-between; gap: 6px; }
+    .etiqueta { width: 50mm; min-height: 30mm; background: #fff; color: #000; padding: 3mm; border: 1px dashed #94a3b8; border-radius: 4px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+    .etq-name { font-size: 11px; font-weight: 700; }
+    .etq-price { font-size: 16px; font-weight: 900; }
+    .etq-bars { height: 12mm; margin: 2px auto 0; width: 92%; background: repeating-linear-gradient(90deg, #000 0, #000 2px, #fff 2px, #fff 4px, #000 4px, #000 5px, #fff 5px, #fff 8px); }
+    .etq-code { font-family: "Courier New", monospace; font-size: 9px; }
+    @media (max-width: 1080px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-2, .grid-equal { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) {
+      aside { position: fixed; left: 0; top: 0; width: 256px; transform: translateX(-100%); }
+      body.mobile-open aside, body.mobile-open.sidebar-collapsed aside { transform: translateX(0); width: 256px; padding: 14px 10px; }
+      .search-input { width: 130px; } .kpis { grid-template-columns: 1fr 1fr; } .row { flex-wrap: wrap; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      .print-target, .print-target * { visibility: visible; }
+      .print-target { position: fixed; inset: 0; background: #fff !important; display: flex !important; padding: 0; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="backdrop" id="backdrop" onclick="closeMobileMenu()"></div>
+  <aside id="sidebar">
+    <button class="nav-btn active" data-tab="inicio">Início</button>
+    <button class="nav-btn" data-tab="pdv">PDV e Caixa <span class="badge">F2</span></button>
+    <button class="nav-btn" data-tab="os">Ordem de serviço <span class="badge" id="osBadge">3</span></button>
+    <button class="nav-btn" data-tab="clientes">Clientes</button>
+    <button class="nav-btn" data-tab="estoque">Estoque</button>
+    <button class="nav-btn" data-tab="financeiro">Financeiro</button>
+    <button class="nav-btn" data-tab="relatorios">Relatórios</button>
+    <button class="nav-btn" data-tab="config">Configurações</button>
+  </aside>
+  <main>
+    <header>
+      <div class="hdr-left">
+        <button class="hamburger" onclick="toggleMenu()">&#9776;</button>
+        <div class="brand"><div class="brand-icon">V</div><div class="brand-name">Vendra <span>OS</span></div></div>
+      </div>
+      <div class="hdr-right">
+        <div class="search-wrap">
+          <button class="icon-btn" onclick="toggleTopSearch()">&#128269;</button>
+          <input id="globalSearch" class="search-input hidden" placeholder="Buscar OS, cliente, SKU..." oninput="renderOS(this.value)" />
+        </div>
+        <div class="user-menu-wrap" id="userMenuWrap">
+          <button class="user-name-btn" type="button" onclick="toggleUserMenu()"><span id="loggedUser">Técnico João</span><span>&#9662;</span></button>
+          <div class="user-dropdown hidden" id="userDropdown">
+            <button type="button" onclick="openLockModal(); closeUserMenu()">Trocar operador / PIN</button>
+            <button type="button" onclick="switchTab('config'); closeUserMenu()">Configurações</button>
+            <button type="button" onclick="openLockModal(); closeUserMenu()">Bloquear tela (Ctrl+L)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="content">
+      <section id="tab-inicio">
+        <div class="kpis">
+          <div class="card"><div class="card-sub">Faturamento do Turno</div><div class="card-val" id="kpiSales">R$ 1.480,00</div></div>
+          <div class="card"><div class="card-sub">Meta Diária</div><div class="card-val" style="color:#34d399">74%</div></div>
+          <div class="card"><div class="card-sub">OS em Bancada</div><div class="card-val">2</div></div>
+          <div class="card"><div class="card-sub">Alerta de Compra (&le; 3)</div><div class="card-val" style="color:#f87171" id="kpiLowStock">2</div></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap">
+            <div class="card-title" style="margin:0">Ordens de Serviço</div>
+            <div class="row">
+              <button class="btn" onclick="setOsFilter('all')">Todas</button>
+              <button class="btn" onclick="setOsFilter('hoje')">Hoje</button>
+              <button class="btn" onclick="setOsFilter('atrasada')">Paradas</button>
+              <button class="btn" onclick="setOsFilter('pronta')">Prontas</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>OS</th><th>Cliente / Aparelho</th><th>Garantia Peça</th><th>Dias</th><th>Status</th><th>Total</th><th>Ação</th></tr></thead><tbody id="osTable"></tbody></table></div>
+        </div>
+      </section>
+      <section id="tab-pdv" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="row">
+              <input id="barcodeInput" style="margin:0" placeholder="Código / SKU (Enter)..." onkeydown="if(event.key==='Enter') addBarcode()" />
+              <select id="priceTier" style="max-width:165px;margin:0" onchange="renderCatalog()"><option value="1">Varejo</option><option value="0.9">Atacado (-10%)</option><option value="0.85">Técnico (-15%)</option></select>
+            </div>
+            <div class="products-grid" id="catalog"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Carrinho &amp; Pagamento Misto</div>
+            <div class="table-wrap"><table><thead><tr><th>Item</th><th>Qtd</th><th>Subtotal</th><th></th></tr></thead><tbody id="cartBody"></tbody></table></div>
+            <div style="margin-top:10px">
+              <div class="row">
+                <input id="discount" type="number" value="0" min="0" oninput="renderCart()" />
+                <select id="pay1"><option>PIX</option><option>Dinheiro</option><option>Crédito</option><option>Débito</option></select>
+                <input id="pay1Val" type="number" placeholder="Valor 1" oninput="updateChange()" />
+              </div>
+              <div class="row">
+                <select id="pay2"><option value="">2ª forma</option><option>Dinheiro</option><option>PIX</option><option>Crédito</option></select>
+                <input id="pay2Val" type="number" placeholder="Valor 2" oninput="updateChange()" />
+              </div>
+              <div class="row" style="margin-bottom:8px">
+                <button class="btn" onclick="addQuickCash(20)">+R$ 20</button>
+                <button class="btn" onclick="addQuickCash(50)">+R$ 50</button>
+                <button class="btn" onclick="addQuickCash(100)">+R$ 100</button>
+              </div>
+              <div class="c-row" style="font-size:17px;font-weight:800;margin:4px 0"><span>Total</span><span id="cartTotal">R$ 0,00</span></div>
+              <div class="muted" id="changeInfo" style="margin-bottom:8px">Troco: R$ 0,00</div>
+              <div class="row">
+                <button class="btn btn-primary" style="flex:1" onclick="tryCheckout()">Finalizar &amp; 80mm</button>
+                <button class="btn btn-danger" onclick="requestPinForCurrent('Estorno', () => alert('Estorno autorizado.'))">Devolução</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-equal" style="margin-top:14px">
+          <div class="card">
+            <div class="card-title">Caixa &amp; Fechamento Cego</div>
+            <div class="row"><select id="cashType"><option>Suprimento</option><option>Sangria</option></select><input id="cashVal" type="number" placeholder="Valor R$" /><button class="btn" onclick="registerCash()">Lançar</button></div>
+            <div class="row"><input id="countedCash" style="margin:0" type="number" placeholder="Valor contado R$" /><button class="btn btn-primary" onclick="blindClose()">Fechamento Cego</button></div>
+            <div id="cashMsg" class="muted" style="margin-top:8px"></div>
+          </div>
+          <div class="card"><div class="card-title">Histórico do Turno</div><div class="table-wrap"><table><thead><tr><th>Hora</th><th>Resumo</th><th>Total</th><th>Cupom</th></tr></thead><tbody id="salesHistory"></tbody></table></div></div>
+        </div>
+      </section>
+      <section id="tab-os" class="hidden">
+        <div class="card">
+          <div class="card-title">Nova Ordem de Serviço</div>
+          <div class="grid-equal">
+            <div>
+              <div class="row"><input id="osClient" placeholder="Cliente" /><input id="osPhone" placeholder="WhatsApp" /></div>
+              <div class="row"><input id="osDevice" placeholder="Aparelho" /><input id="osImei" placeholder="IMEI / SN" /></div>
+              <textarea id="osDefect" rows="2" placeholder="Defeito..."></textarea>
+              <div class="row">
+                <input id="osDeposit" type="number" placeholder="Sinal R$" value="0" />
+                <input id="osPrice" type="number" placeholder="Total R$" value="220" />
+                <select id="osWarranty"><option value="30">30 dias (peças)</option><option value="90" selected>90 dias (peças)</option></select>
+              </div>
+              <div class="row"><button class="btn btn-primary" onclick="saveOS()">Adicionar Ordem</button><button class="btn" onclick="sendWhatsApp()">WhatsApp</button></div>
+            </div>
+            <div>
+              <div class="muted">Checklist de Entrada</div>
+              <label class="check-row"><input type="checkbox" checked /> Liga / Carrega</label>
+              <label class="check-row"><input type="checkbox" checked /> Touch &amp; Tela OK</label>
+              <div class="muted" style="margin-top:8px">Padrão 3&times;3</div>
+              <div class="pattern-grid" id="patternGrid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="tab-clientes" class="hidden">
+        <div class="card">
+          <div class="card-title">Clientes</div>
+          <div class="row"><input id="cliName" placeholder="Nome" /><input id="cliPhone" placeholder="Telefone" /><input id="cliCustom" placeholder="Campo extra" /><select id="cliPending" style="max-width:165px"><option value="0">Sem pendência</option><option value="1">Com pendência</option></select><button class="btn btn-primary" onclick="addClient()">Adicionar</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Extra</th><th>Status</th><th>Ação</th></tr></thead><tbody id="clientsBody"></tbody></table></div>
+        </div>
+      </section>
+      <section id="tab-estoque" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Estoque, Código de Barras &amp; Etiquetas</div>
+            <div class="row"><input id="stkBarcode" placeholder="Código (vazio = automático)" /><button class="btn" style="white-space:nowrap;margin-bottom:8px" onclick="fillRandomBarcode('stkBarcode')">Gerar</button></div>
+            <div class="row"><input id="stkName" placeholder="Produto/peça" /><select id="stkType"><option>Loja</option><option>Bancada</option></select><select id="stkCatMode"><option value="auto">Auto</option><option value="manual">Manual</option></select><input id="stkCat" placeholder="Categoria" /></div>
+            <div class="row"><input id="stkCost" type="number" placeholder="Custo" /><input id="stkPrice" type="number" placeholder="Venda" /><input id="stkQty" type="number" placeholder="Qtd" /><button class="btn btn-primary" onclick="addStock()">Salvar</button></div>
+            <div class="table-wrap"><table><thead><tr><th>SKU / EAN</th><th>Item</th><th>Tipo/Cat</th><th>Venda</th><th>Qtd</th><th>Ações</th></tr></thead><tbody id="stockBody"></tbody></table></div>
+          </div>
+          <div class="card"><div class="card-title">Lista de Compras (&le; 3 un)</div><ul id="buyList" style="padding-left:18px;font-size:13px;line-height:1.7"></ul></div>
+        </div>
+      </section>
+      <section id="tab-financeiro" class="hidden">
+        <div class="card">
+          <div class="card-title">Contas a Pagar / Receber</div>
+          <div class="row"><select id="finType"><option>Pagar</option><option>Receber</option></select><input id="finDesc" placeholder="Descrição" /><input id="finDue" type="date" /><input id="finVal" type="number" placeholder="Valor" /><button class="btn btn-primary" onclick="addFin()">Lançar</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Status</th></tr></thead><tbody id="finBody"></tbody></table></div>
+        </div>
+      </section>
+      <section id="tab-relatorios" class="hidden">
+        <div class="stack">
+          <div class="card">
+            <div class="card-title">Dashboard do Dono</div>
+            <div class="kpis">
+              <div class="card" style="background:var(--surface-2)"><div class="card-sub">Entradas</div><div class="card-val" id="repSales">R$ 1.480,00</div></div>
+              <div class="card" style="background:var(--surface-2)"><div class="card-sub">Suprimentos</div><div class="card-val" style="color:#34d399" id="repSupply">R$ 0,00</div></div>
+              <div class="card" style="background:var(--surface-2)"><div class="card-sub">Sangrias</div><div class="card-val" style="color:#f87171" id="repWithdraw">R$ 0,00</div></div>
+              <div class="card" style="background:var(--surface-2)"><div class="card-sub">Esperado</div><div class="card-val" style="color:#22d3ee" id="repExpected">R$ 620,00</div></div>
+            </div>
+            <div class="row" style="margin-top:12px;flex-wrap:wrap">
+              <span class="muted">Ticket: <strong id="repTicket">R$ 1.480,00</strong></span>
+              <span class="muted">• Comissão: <strong id="repComm">R$ 148,00</strong></span>
+              <span class="muted">• Fechamento: <strong id="repBlind">Pendente</strong></span>
+            </div>
+          </div>
+          <div class="card"><div class="row"><button class="btn btn-primary" onclick="exportCSV()">CSV</button><button class="btn" onclick="exportPlainJSON()">JSON</button></div></div>
+        </div>
+      </section>
+      <section id="tab-config" class="hidden">
+        <div class="stack">
+          <div class="card">
+            <div class="card-title">1. Identidade &amp; Cupom 80mm</div>
+            <div class="row"><input id="cfgStoreName" value="VENDRA OS" /><select id="cfgDefaultWarranty" style="max-width:220px" onchange="state.warrantyDays = Number(this.value)"><option value="30">30 dias (peças)</option><option value="90" selected>90 dias (peças)</option></select></div>
+            <button class="btn" onclick="openReceipt()">Testar 80mm</button>
+          </div>
+          <div class="card">
+            <div class="card-title">2. Tema &amp; Menu</div>
+            <select id="themeSelect" onchange="applyTheme(this.value)"><option value="dark">Escuro</option><option value="light">Claro</option><option value="contrast">Alto Contraste</option></select>
+            <label class="check-row"><input type="checkbox" id="autoCollapseToggle" checked /> Retrair menu automaticamente no PDV / telas menores</label>
+          </div>
+          <div class="card">
+            <div class="card-title">3. Funcionários &amp; PIN</div>
+            <div class="row"><input id="empName" placeholder="Nome" /><input id="empLogin" placeholder="Login" /><input id="empPin" placeholder="PIN" /><input id="empComm" type="number" value="10" style="max-width:100px" /><select id="empRole"><option>Administrador</option><option>Caixa</option><option>Técnico</option></select><button class="btn btn-primary" onclick="addEmployee()">+</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Comissão</th><th>Status</th><th>Ações</th></tr></thead><tbody id="empBody"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-title">4. Bloqueio de Tela</div>
+            <button class="btn" onclick="openLockModal()">Bloquear Agora (Ctrl+L)</button>
+          </div>
+          <div class="card">
+            <div class="card-title">5. Backup Criptografado (Local + Vercel)</div>
+            <div class="row">
+              <input id="ownerPass" type="password" placeholder="Senha do proprietário (AES-GCM)" />
+              <button class="btn btn-primary" onclick="exportEncryptedBackup()">Baixar .enc</button>
+              <button class="btn" onclick="document.getElementById('backupFile').click()">Restaurar .enc</button>
+              <input id="backupFile" type="file" accept=".json,.enc" class="hidden" onchange="importEncryptedBackup(this.files[0])" />
+            </div>
+            <div class="row" style="margin-top:8px">
+              <input id="cloudKey" type="password" placeholder="BACKUP_API_KEY (opcional)" />
+              <button class="btn btn-primary" onclick="saveCloudBackup()">Salvar na Vercel</button>
+              <button class="btn" onclick="restoreCloudBackup()">Restaurar da Vercel</button>
+            </div>
+            <div id="cloudMsg" class="muted" style="margin-top:6px"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-bg hidden" id="editEmpModal"><div class="modal">
+    <div class="card-title">Editar Usuário</div><input type="hidden" id="editEmpIdx" />
+    <input id="editEmpName" /><div class="row"><input id="editEmpLogin" /><input id="editEmpPin" type="password" placeholder="Novo PIN (opcional)" /></div>
+    <div class="row"><select id="editEmpRole"><option>Administrador</option><option>Caixa</option><option>Técnico</option></select><input id="editEmpComm" type="number" style="max-width:95px" /><select id="editEmpActive" style="max-width:110px"><option value="1">Ativo</option><option value="0">Inativo</option></select></div>
+    <label class="check-row"><input type="checkbox" id="permDiscount" /> Desconto &gt; 10%</label>
+    <label class="check-row"><input type="checkbox" id="permCost" /> Ver custo/margem</label>
+    <label class="check-row"><input type="checkbox" id="permFinance" /> Financeiro</label>
+    <div class="row" style="margin-top:10px"><button class="btn" style="flex:1" onclick="document.getElementById('editEmpModal').classList.add('hidden')">Cancelar</button><button class="btn btn-primary" style="flex:1" onclick="saveEmployeeEdit()">Salvar</button></div>
+  </div></div>
+
+  <div class="modal-bg hidden" id="editStockModal"><div class="modal">
+    <div class="card-title">Editar Produto</div><input type="hidden" id="editIdx" />
+    <input id="editBarcode" /><input id="editName" />
+    <div class="row"><select id="editType"><option>Loja</option><option>Bancada</option></select><input id="editCat" /></div>
+    <div class="row"><input id="editCost" type="number" /><input id="editPrice" type="number" /><input id="editQty" type="number" /></div>
+    <div class="row"><button class="btn" style="flex:1" onclick="document.getElementById('editStockModal').classList.add('hidden')">Cancelar</button><button class="btn btn-primary" style="flex:1" onclick="saveStockEdit()">Salvar</button></div>
+  </div></div>
+
+  <div class="modal-bg hidden" id="labelModal" onclick="if(event.target===this) closeLabel()"><div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+    <div class="etiqueta"><div class="etq-name" id="etqName"></div><div class="etq-price" id="etqPrice"></div><div class="etq-bars"></div><div class="etq-code" id="etqCode"></div></div>
+    <div class="row no-print"><button class="btn btn-primary" onclick="printLabel()">Imprimir</button><button class="btn" onclick="closeLabel()">Fechar</button></div>
+  </div></div>
+
+  <div class="modal-bg hidden" id="pinModal"><div class="modal">
+    <div class="card-title">PIN do Usuário</div><p class="muted" id="pinReason" style="margin-bottom:8px"></p>
+    <input id="pinInput" type="password" />
+    <div class="row"><button class="btn" style="flex:1" onclick="closePin()">Cancelar</button><button class="btn btn-primary" style="flex:1" onclick="confirmPin()">Confirmar</button></div>
+  </div></div>
+
+  <div class="modal-bg hidden" id="lockModal"><div class="modal">
+    <div class="card-title">Tela Bloqueada</div><select id="lockUserSelect"></select><input id="lockPinInput" type="password" placeholder="PIN" />
+    <button class="btn btn-primary" style="width:100%" onclick="unlockScreen()">Desbloquear</button>
+  </div></div>
+
+  <div class="modal-bg hidden" id="receiptModal" onclick="if(event.target===this) closeReceipt()"><div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+    <div class="cupom">
+      <div class="c-center"><div style="font-size:15px;font-weight:700" id="cupomStore">VENDRA OS</div></div>
+      <div class="c-line"></div>
+      <div class="c-row"><span>Op: <strong id="cupomUser"></strong></span><span id="cupomDate"></span></div>
+      <div class="c-line"></div>
+      <div id="cupomItems"></div>
+      <div class="c-line"></div>
+      <div class="c-row" style="font-size:13px;font-weight:700"><span>TOTAL</span><span id="cupomTotal"></span></div>
+      <div class="c-row"><span>Pgto</span><span id="cupomPay"></span></div>
+      <div class="c-line"></div>
+      <div class="c-center" style="font-size:10px"><div>Obrigado pela preferência!</div><div id="cupomWarranty"></div><div>(não cobre mau uso, queda ou líquido).</div><div>*** Documento sem valor fiscal ***</div></div>
+    </div>
+    <div class="row no-print"><button class="btn btn-primary" onclick="printReceipt()">Imprimir 80mm</button><button class="btn" onclick="closeReceipt()">Fechar</button></div>
+  </div></div>
+
+  <script>
+    const STORAGE_KEY = "vendraos_state_v4";
+    const state = {
+      salesTotal: 1480, supplyTotal: 0, withdrawTotal: 0, expectedCash: 620, lastBlindDiff: null, warrantyDays: 90,
+      employees: [
+        { name: "Técnico João", login: "joao", pin: "1234", role: "Administrador", comm: 10, active: true, perms: { discount: true, cost: true, finance: true } },
+        { name: "Ana Caixa", login: "ana", pin: "2222", role: "Caixa", comm: 5, active: true, perms: { discount: false, cost: false, finance: false } }
+      ],
+      currentUserIdx: 0,
+      orders: [
+        { id: "OS-104", dev: "Lucas • Moto G84", warranty: 90, days: 0, st: "Concluída", total: 220 },
+        { id: "OS-105", dev: "Marina • iPhone 13", warranty: 30, days: 4, st: "Em Análise", total: 680 },
+        { id: "OS-106", dev: "Carlos • Redmi Note 12", warranty: 90, days: 2, st: "Aguardando Peça", total: 150 }
+      ],
+      clients: [
+        { name: "Lucas Silva", phone: "(89) 99999-0001", custom: "Moto G84", pending: false },
+        { name: "Marina Costa", phone: "(89) 99999-0002", custom: "Crediário R$ 80", pending: true }
+      ],
+      stock: [
+        { sku: "PRD-001", barcode: "7891000000011", name: "Película Hidrogel", type: "Loja", cat: "Acessórios", cost: 12, price: 45, qty: 12 },
+        { sku: "PRD-002", barcode: "7891000000028", name: "Tela OLED iPhone 13", type: "Bancada", cat: "Telas", cost: 260, price: 620, qty: 2 },
+        { sku: "PRD-003", barcode: "7891000000035", name: "Cabo USB-C 60W", type: "Loja", cat: "Cabos", cost: 11, price: 35, qty: 3 }
+      ],
+      finance: [{ type: "Pagar", desc: "Aluguel Loja", due: "2026-12-20", val: 1400, status: "Pendente" }],
+      sales: [{ time: "10:15", summary: "2x Película Hidrogel", total: 90, pay: "PIX" }]
+    };
+    let cart = [], osFilter = "all", pendingPinCallback = null, patternSeq = [];
+    const fmt = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const persistLocal = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} };
+    const loadLocal = () => { try { const r = localStorage.getItem(STORAGE_KEY); if (r) Object.assign(state, JSON.parse(r)); } catch {} };
+    const generateBarcode = () => "789" + String(Math.floor(1000000000 + Math.random() * 8999999999));
+    const fillRandomBarcode = id => { document.getElementById(id).value = generateBarcode(); };
+    const toggleTopSearch = () => { const i = document.getElementById("globalSearch"); i.classList.toggle("hidden"); if (!i.classList.contains("hidden")) i.focus(); };
+    const toggleUserMenu = () => document.getElementById("userDropdown").classList.toggle("hidden");
+    const closeUserMenu = () => document.getElementById("userDropdown")?.classList.add("hidden");
+    document.addEventListener("click", e => { if (!e.target.closest("#userMenuWrap")) closeUserMenu(); });
+    function toggleMenu() {
+      if (window.innerWidth <= 720) { const open = !document.body.classList.contains("mobile-open"); document.body.classList.toggle("mobile-open", open); document.body.classList.toggle("lock-scroll", open); document.getElementById("backdrop").classList.toggle("show", open); }
+      else document.body.classList.toggle("sidebar-collapsed");
+    }
+    function closeMobileMenu() { document.body.classList.remove("mobile-open", "lock-scroll"); document.getElementById("backdrop").classList.remove("show"); }
+    function switchTab(tab) {
+      document.querySelectorAll("section[id^='tab-']").forEach(s => s.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      closeMobileMenu();
+      if (document.getElementById("autoCollapseToggle")?.checked && (window.innerWidth <= 1100 || tab === "pdv")) document.body.classList.add("sidebar-collapsed");
+    }
+    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    const applyTheme = t => { document.body.dataset.theme = t; };
+    const currentUser = () => state.employees[state.currentUserIdx] || state.employees[0];
+    const updateUserUI = () => { document.getElementById("loggedUser").textContent = currentUser().name; renderEmployees(); };
+    function requestPinForCurrent(reason, cb) { pendingPinCallback = cb; document.getElementById("pinReason").textContent = reason; document.getElementById("pinInput").value = ""; document.getElementById("pinModal").classList.remove("hidden"); }
+    function closePin() { document.getElementById("pinModal").classList.add("hidden"); pendingPinCallback = null; }
+    function confirmPin() { if (document.getElementById("pinInput").value !== currentUser().pin) return alert("PIN inválido."); const fn = pendingPinCallback; closePin(); if (fn) fn(); }
+    function openLockModal() { document.getElementById("lockUserSelect").innerHTML = state.employees.map((e, i) => e.active ? `<option value="${i}">${e.name}</option>` : "").join(""); document.getElementById("lockPinInput").value = ""; document.getElementById("lockModal").classList.remove("hidden"); }
+    function unlockScreen() { const i = Number(document.getElementById("lockUserSelect").value); if (state.employees[i].pin !== document.getElementById("lockPinInput").value) return alert("PIN inválido."); state.currentUserIdx = i; document.getElementById("lockModal").classList.add("hidden"); updateUserUI(); }
+    function addEmployee() { const name = empName.value.trim(), login = empLogin.value.trim(), pin = empPin.value.trim(); if (!name || !login || pin.length < 4) return; state.employees.push({ name, login, pin, role: empRole.value, comm: Number(empComm.value || 0), active: true, perms: { discount: empRole.value === "Administrador", cost: empRole.value === "Administrador", finance: empRole.value === "Administrador" } }); empName.value = empLogin.value = empPin.value = ""; updateUserUI(); persistLocal(); }
+    function openEditEmployee(i) { const e = state.employees[i]; editEmpIdx.value = i; editEmpName.value = e.name; editEmpLogin.value = e.login; editEmpPin.value = ""; editEmpRole.value = e.role; editEmpComm.value = e.comm ?? 0; editEmpActive.value = e.active ? "1" : "0"; permDiscount.checked = !!e.perms?.discount; permCost.checked = !!e.perms?.cost; permFinance.checked = !!e.perms?.finance; editEmpModal.classList.remove("hidden"); }
+    function saveEmployeeEdit() { const i = Number(editEmpIdx.value), e = state.employees[i]; e.name = editEmpName.value.trim() || e.name; e.login = editEmpLogin.value.trim() || e.login; if (editEmpPin.value.trim().length >= 4) e.pin = editEmpPin.value.trim(); e.role = editEmpRole.value; e.comm = Number(editEmpComm.value || 0); e.active = editEmpActive.value === "1"; e.perms = { discount: permDiscount.checked, cost: permCost.checked, finance: permFinance.checked }; editEmpModal.classList.add("hidden"); updateUserUI(); persistLocal(); }
+    function deleteEmployee(i) { if (i === state.currentUserIdx || state.employees.length <= 1) return; state.employees.splice(i, 1); updateUserUI(); persistLocal(); }
+    function renderEmployees() { empBody.innerHTML = state.employees.map((e, i) => `<tr><td>${e.name}</td><td>${e.login}</td><td>${e.role}</td><td>${e.comm ?? 0}%</td><td><span class="status ${e.active ? "st-ok" : "st-danger"}">${e.active ? "Ativo" : "Inativo"}</span></td><td><button class="btn" onclick="openEditEmployee(${i})">Editar</button> <button class="btn btn-danger" onclick="deleteEmployee(${i})">Excluir</button></td></tr>`).join(""); }
+    const setOsFilter = f => { osFilter = f; renderOS(globalSearch.value); };
+    function renderOS(q = "") {
+      const t = q.trim().toLowerCase();
+      const list = state.orders.filter(o => (osFilter !== "hoje" || o.days === 0) && (osFilter !== "atrasada" || o.days >= 3) && (osFilter !== "pronta" || o.st === "Concluída") && (!t || `${o.id} ${o.dev}`.toLowerCase().includes(t)));
+      osTable.innerHTML = list.map((o, i) => `<tr><td>${o.id}</td><td>${o.dev}</td><td>${o.warranty} dias</td><td>${o.days}d</td><td><span class="status ${o.st === "Concluída" ? "st-ok" : o.days >= 3 ? "st-danger" : "st-warn"}">${o.st}</span></td><td>${fmt(o.total)}</td><td><button class="btn" onclick="printOsReceipt(${i})">80mm</button></td></tr>`).join("");
+      osBadge.textContent = state.orders.length;
+    }
+    for (let i = 1; i <= 9; i++) { const b = document.createElement("button"); b.type = "button"; b.className = "node"; b.textContent = i; b.onclick = () => { if (!patternSeq.includes(i)) { patternSeq.push(i); b.classList.add("active"); } else { patternSeq = []; document.querySelectorAll(".node").forEach(n => n.classList.remove("active")); } }; patternGrid.appendChild(b); }
+    function saveOS() { const w = Number(osWarranty.value); state.warrantyDays = w; state.orders.unshift({ id: "OS-" + (107 + state.orders.length), dev: `${osClient.value || "Cliente"} • ${osDevice.value || "Aparelho"}`, warranty: w, days: 0, st: "Aberta", total: Number(osPrice.value || 0) }); renderOS(); persistLocal(); switchTab("inicio"); }
+    function sendWhatsApp() { const ph = osPhone.value.replace(/\D/g, ""); window.open(`https://wa.me/${ph ? "55" + ph : ""}?text=${encodeURIComponent(`Vendra OS: garantia de ${osWarranty.value} dias apenas para peças.`)}`, "_blank"); }
+    function renderCatalog() { const m = Number(priceTier.value); catalog.innerHTML = state.stock.map(p => `<div class="prod" onclick="addToCart('${p.name}',${+(p.price * m).toFixed(2)})"><strong>${p.name}</strong><span class="muted">${p.barcode || p.sku} • ${p.qty}</span><span class="prod-price">${fmt(p.price * m)}</span></div>`).join(""); }
+    function addToCart(name, price) { const f = cart.find(i => i.name === name && i.price === price); if (f) f.qty++; else cart.push({ name, price, qty: 1 }); renderCart(); }
+    function addBarcode() { const k = barcodeInput.value.trim().toLowerCase(); const p = state.stock.find(x => x.sku.toLowerCase() === k || (x.barcode || "").toLowerCase() === k) || state.stock[0]; addToCart(p.name, p.price); barcodeInput.value = ""; }
+    function addQuickCash(v) { pay1.value = "Dinheiro"; pay1Val.value = Number(pay1Val.value || 0) + v; updateChange(); }
+    const getCartNet = () => Math.max(0, cart.reduce((s, i) => s + i.price * i.qty, 0) - Number(discount.value || 0));
+    function renderCart() { cartBody.innerHTML = cart.map((i, idx) => `<tr><td>${i.name}</td><td>${i.qty}</td><td>${fmt(i.price * i.qty)}</td><td><button class="btn" onclick="cart.splice(${idx},1);renderCart()">x</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Vazio</td></tr>`; cartTotal.textContent = fmt(getCartNet()); updateChange(); }
+    function updateChange() { const d = (Number(pay1Val.value || 0) + Number(pay2Val.value || 0)) - getCartNet(); changeInfo.textContent = d >= 0 ? `Troco: ${fmt(d)}` : `Falta: ${fmt(Math.abs(d))}`; }
+    function tryCheckout() {
+      if (!cart.length) return;
+      const gross = cart.reduce((s, i) => s + i.price * i.qty, 0), disc = Number(discount.value || 0);
+      const finish = () => {
+        const net = getCartNet(), pay = pay2.value ? `${pay1.value}+${pay2.value}` : pay1.value;
+        state.salesTotal += net; if (pay.includes("Dinheiro")) state.expectedCash += net;
+        state.sales.unshift({ time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), summary: cart.map(i => `${i.qty}x ${i.name}`).join(", "), total: net, pay });
+        renderSales(); updateKpis(); persistLocal();
+        openReceipt(cart.map(i => `<div class="c-row"><span>${i.qty}x ${i.name}</span><span>${fmt(i.price * i.qty)}</span></div>`).join(""), net, pay, state.warrantyDays);
+        cart = []; discount.value = 0; pay1Val.value = pay2Val.value = ""; renderCart();
+      };
+      if (gross > 0 && disc / gross > 0.1 && !currentUser().perms?.discount) requestPinForCurrent("Desconto > 10%", finish); else finish();
+    }
+    function renderSales() { salesHistory.innerHTML = state.sales.map((s, i) => `<tr><td>${s.time}</td><td>${s.summary}</td><td>${fmt(s.total)}</td><td><button class="btn" onclick="reprintSale(${i})">80mm</button></td></tr>`).join(""); }
+    const reprintSale = i => { const s = state.sales[i]; openReceipt(`<div class="c-row"><span>${s.summary}</span><span>${fmt(s.total)}</span></div>`, s.total, s.pay, state.warrantyDays); };
+    const printOsReceipt = i => { const o = state.orders[i]; openReceipt(`<div class="c-row"><span>${o.id} - ${o.dev}</span><span>${fmt(o.total)}</span></div>`, o.total, "OS", o.warranty); };
+    function registerCash() { const v = Number(cashVal.value || 0); if (v <= 0) return; const run = () => { if (cashType.value === "Suprimento") { state.supplyTotal += v; state.expectedCash += v; } else { state.withdrawTotal = Math.max(0, state.withdrawTotal + v); state.expectedCash = Math.max(0, state.expectedCash - v); } cashMsg.textContent = `${cashType.value} ${fmt(v)}`; cashVal.value = ""; updateKpis(); persistLocal(); }; if (cashType.value === "Sangria") requestPinForCurrent("Sangria", run); else run(); }
+    function blindClose() { state.lastBlindDiff = Number(countedCash.value || 0) - state.expectedCash; cashMsg.textContent = `Diferença: ${fmt(state.lastBlindDiff)}`; updateKpis(); persistLocal(); }
+    function addClient() { if (!cliName.value.trim()) return; state.clients.unshift({ name: cliName.value.trim(), phone: cliPhone.value, custom: cliCustom.value, pending: cliPending.value === "1" }); renderClients(); persistLocal(); }
+    function renderClients() { clientsBody.innerHTML = state.clients.map((c, i) => `<tr><td>${c.name}</td><td>${c.phone}</td><td>${c.custom}</td><td><span class="status ${c.pending ? "st-warn" : "st-ok"}">${c.pending ? "Pendente" : "OK"}</span></td><td><button class="btn btn-danger" onclick="state.clients.splice(${i},1);renderClients();persistLocal()">Excluir</button></td></tr>`).join(""); }
+    function autoCategory(n) { const t = n.toLowerCase(); return t.includes("tela") ? "Telas" : t.includes("cabo") || t.includes("fonte") ? "Energia" : "Geral"; }
+    function addStock() { if (!stkName.value.trim()) return; state.stock.unshift({ sku: "PRD-" + Math.floor(100 + Math.random() * 899), barcode: stkBarcode.value.trim() || generateBarcode(), name: stkName.value.trim(), type: stkType.value, cat: stkCatMode.value === "auto" ? autoCategory(stkName.value) : (stkCat.value || "Manual"), cost: Number(stkCost.value || 0), price: Number(stkPrice.value || 50), qty: Number(stkQty.value || 0) }); stkBarcode.value = stkName.value = ""; renderStock(); renderCatalog(); persistLocal(); }
+    function openEditStock(i) { const p = state.stock[i]; editIdx.value = i; editBarcode.value = p.barcode; editName.value = p.name; editType.value = p.type; editCat.value = p.cat; editCost.value = p.cost; editPrice.value = p.price; editQty.value = p.qty; editStockModal.classList.remove("hidden"); }
+    function saveStockEdit() { const p = state.stock[Number(editIdx.value)]; p.barcode = editBarcode.value.trim() || generateBarcode(); p.name = editName.value.trim() || p.name; p.type = editType.value; p.cat = editCat.value.trim() || p.cat; p.cost = Number(editCost.value || 0); p.price = Number(editPrice.value || 0); p.qty = Number(editQty.value || 0); editStockModal.classList.add("hidden"); renderStock(); renderCatalog(); persistLocal(); }
+    function openLabel(i) { const p = state.stock[i]; etqName.textContent = p.name; etqPrice.textContent = fmt(p.price); etqCode.textContent = p.barcode || p.sku; labelModal.classList.remove("hidden"); }
+    const closeLabel = () => labelModal.classList.add("hidden");
+    const printLabel = () => { labelModal.classList.add("print-target"); window.print(); labelModal.classList.remove("print-target"); };
+    const adjustStock = (i, d) => { state.stock[i].qty = Math.max(0, state.stock[i].qty + d); renderStock(); renderCatalog(); persistLocal(); };
+    function renderStock() {
+      stockBody.innerHTML = state.stock.map((p, i) => `<tr><td>${p.sku}<div class="muted">${p.barcode || "-"}</div></td><td>${p.name}</td><td>${p.type}/${p.cat}</td><td>${fmt(p.price)}</td><td style="color:${p.qty <= 3 ? "#f87171" : "inherit"}">${p.qty}</td><td><button class="btn" onclick="openEditStock(${i})">Editar</button> <button class="btn" onclick="openLabel(${i})">Etiqueta</button> <button class="btn" onclick="adjustStock(${i},1)">+</button> <button class="btn" onclick="adjustStock(${i},-1)">-</button></td></tr>`).join("");
+      const low = state.stock.filter(p => p.qty <= 3);
+      buyList.innerHTML = low.map(p => `<li>${p.name} (${p.qty})</li>`).join("") || "<li>Sem alertas.</li>";
+      kpiLowStock.textContent = low.length;
+    }
+    function addFin() { if (!finDesc.value.trim()) return; state.finance.unshift({ type: finType.value, desc: finDesc.value.trim(), due: finDue.value || "-", val: Number(finVal.value || 0), status: "Pendente" }); renderFin(); persistLocal(); }
+    function renderFin() { finBody.innerHTML = state.finance.map(f => `<tr><td>${f.type}</td><td>${f.desc}</td><td>${f.due}</td><td>${fmt(f.val)}</td><td><span class="status st-warn">${f.status}</span></td></tr>`).join(""); }
+    const downloadBlob = (c, n, t) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c], { type: t })); a.download = n; a.click(); };
+    const exportCSV = () => downloadBlob("Hora,Resumo,Pagamento,Total\n" + state.sales.map(s => `"${s.time}","${s.summary}","${s.pay}",${s.total}`).join("\n"), "vendra-os-vendas.csv", "text/csv");
+    const exportPlainJSON = () => downloadBlob(JSON.stringify(state, null, 2), "vendra-os-backup.json", "application/json");
+    async function deriveKey(pass, salt) { const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]); return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); }
+    async function exportEncryptedBackup() { const pass = ownerPass.value; if (!pass) return alert("Informe a senha."); const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const key = await deriveKey(pass, salt); const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(state))); const toB64 = b => btoa(String.fromCharCode(...new Uint8Array(b))); downloadBlob(JSON.stringify({ v: 1, salt: toB64(salt), iv: toB64(iv), data: toB64(cipher) }), "vendra-os-backup.enc", "application/json"); }
+    async function importEncryptedBackup(file) { if (!file || !ownerPass.value) return; try { const pkg = JSON.parse(await file.text()); const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); const key = await deriveKey(ownerPass.value, fromB64(pkg.salt)); const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(pkg.iv) }, key, fromB64(pkg.data)); Object.assign(state, JSON.parse(new TextDecoder().decode(plain))); renderAll(); persistLocal(); alert("Restaurado."); } catch { alert("Senha inválida."); } }
+    async function saveCloudBackup() {
+      if (!ownerPass.value) return alert("Informe a senha do proprietário.");
+      cloudMsg.textContent = "Enviando para Vercel...";
+      try {
+        const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await deriveKey(ownerPass.value, salt);
+        const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(state)));
+        const toB64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+        const res = await fetch("/api/backup", { method: "POST", headers: { "Content-Type": "application/json", "x-backup-key": cloudKey.value || "" }, body: JSON.stringify({ v: 1, salt: toB64(salt), iv: toB64(iv), data: toB64(cipher) }) });
+        const out = await res.json();
+        cloudMsg.textContent = res.ok ? `Salvo em ${new Date(out.savedAt).toLocaleString("pt-BR")}` : (out.error || "Erro.");
+      } catch { cloudMsg.textContent = "Falha em /api/backup."; }
+    }
+    async function restoreCloudBackup() {
+      if (!ownerPass.value) return alert("Informe a senha do proprietário.");
+      cloudMsg.textContent = "Baixando...";
+      try {
+        const res = await fetch("/api/backup", { headers: { "x-backup-key": cloudKey.value || "" } });
+        const pkg = await res.json();
+        if (!res.ok) return (cloudMsg.textContent = pkg.error || "Erro.");
+        const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+        const key = await deriveKey(ownerPass.value, fromB64(pkg.salt));
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(pkg.iv) }, key, fromB64(pkg.data));
+        Object.assign(state, JSON.parse(new TextDecoder().decode(plain)));
+        renderAll(); persistLocal(); cloudMsg.textContent = "Restaurado da nuvem.";
+      } catch { cloudMsg.textContent = "Senha incorreta ou falha."; }
+    }
+    function openReceipt(itemsHtml, total, pay, w) { cupomStore.textContent = cfgStoreName.value || "VENDRA OS"; cupomUser.textContent = currentUser().name; cupomDate.textContent = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); if (itemsHtml) cupomItems.innerHTML = itemsHtml; if (typeof total === "number") cupomTotal.textContent = fmt(total); if (pay) cupomPay.textContent = pay; cupomWarranty.textContent = `Garantia de ${w || state.warrantyDays} dias apenas para peças`; receiptModal.classList.remove("hidden"); }
+    const closeReceipt = () => receiptModal.classList.add("hidden");
+    const printReceipt = () => { receiptModal.classList.add("print-target"); window.print(); receiptModal.classList.remove("print-target"); };
+    function updateKpis() { kpiSales.textContent = repSales.textContent = fmt(state.salesTotal); repSupply.textContent = fmt(state.supplyTotal); repWithdraw.textContent = fmt(state.withdrawTotal); repExpected.textContent = fmt(state.expectedCash); repTicket.textContent = fmt(state.sales.length ? state.salesTotal / state.sales.length : 0); repComm.textContent = fmt(state.salesTotal * 0.1); repBlind.textContent = state.lastBlindDiff === null ? "Pendente" : fmt(state.lastBlindDiff); }
+    function renderAll() { updateUserUI(); renderOS(); renderCatalog(); renderCart(); renderSales(); renderClients(); renderStock(); renderFin(); updateKpis(); }
+    document.addEventListener("keydown", e => { if (e.key === "F2") { e.preventDefault(); switchTab("pdv"); barcodeInput?.focus(); } if (e.ctrlKey && e.key.toLowerCase() === "l") { e.preventDefault(); openLockModal(); } });
+    loadLocal();
+    renderAll();
+  </script>
+</body>
+</html>
